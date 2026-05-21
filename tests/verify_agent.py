@@ -1,4 +1,5 @@
-from backend.agent import AgentDeps, agent
+from backend.agents.base import AgentDeps
+from backend.agents.chat import agent
 from backend.models import Soul, User
 from sqlmodel import Session, create_engine
 import asyncio
@@ -7,9 +8,11 @@ from pydantic_ai import Agent
 # Mock database
 engine = create_engine("sqlite:///:memory:")
 
+
 def get_session():
     with Session(engine) as session:
         yield session
+
 
 async def verify_agent():
     print("Verifying Agent...")
@@ -29,11 +32,13 @@ async def verify_agent():
 
         # Verify the tool registration
         from backend.tools.data_tool import run_data_query
+
         # This is a bit circular, but ensures the tool is importable and runnable
-        res = run_data_query("SELECT 1")
+        run_data_query("SELECT 1")
         print("Tools importable.")
 
     print("Agent structure verification passed.")
+
 
 if __name__ == "__main__":
     asyncio.run(verify_agent())

@@ -1,5 +1,6 @@
 import logging
-import requests
+import httpx
+import asyncio
 from typing import List, Dict, Any, Optional
 from backend.database_metadata import get_metadata_session
 from backend.models_metadata import MetadataSource, MetadataEndpoint
@@ -10,11 +11,13 @@ logger = logging.getLogger(__name__)
 CBS_DATASETS_URL = "https://datasets.cbs.nl/odata/v1/Datasets"
 
 
-def fetch_endpoint_metadata(identifier: str) -> Optional[Dict[str, Any]]:
+async def fetch_endpoint_metadata(
+    identifier: str, client: httpx.AsyncClient
+) -> Optional[Dict[str, Any]]:
     """Fetch metadata for a specific CBS endpoint."""
     try:
         url = f"https://opendata.cbs.nl/ODataApi/odata/{identifier}"
-        response = requests.get(url, timeout=15)
+        response = await client.get(url, timeout=15)
         response.raise_for_status()
         data = response.json()
 
@@ -42,7 +45,7 @@ def get_or_create_cbs_source(session) -> MetadataSource:
             name="CBS",
             base_url="https://opendata.cbs.nl",
             source_type="cbs",
-            description="Centraal Bureau voor de Statistiek - Dutch statistics API"
+            description="Centraal Bureau voor de Statistiek - Dutch statistics API",
         )
         session.add(source)
         session.commit()
@@ -62,7 +65,8 @@ async def fetch_cbs_metadata() -> str:
     try:
         logger.info(f"Fetching CBS metadata from {CBS_DATASETS_URL}")
 
-        response = requests.get(CBS_DATASETS_URL, timeout=30)
+        async with httpx.AsyncClient() as client:
+            response = await client.get(CBS_DATASETS_URL, timeout=30)
         response.raise_for_status()
 
         data = response.json()
@@ -77,6 +81,12 @@ async def fetch_cbs_metadata() -> str:
         total_datasets = len(value)
         logger.info(f"Found {total_datasets} CBS datasets to process")
 
+        # Pre-fetch existing endpoints to avoid N+1 query problem
+        existing_endpoints = session.exec(
+            select(MetadataEndpoint).where(MetadataEndpoint.source_id == source.id)
+        ).all()
+        endpoint_dict = {ep.endpoint_url: ep for ep in existing_endpoints}
+
         for dataset in value:
             try:
                 identifier = dataset.get("Identifier", "")
@@ -87,12 +97,7 @@ async def fetch_cbs_metadata() -> str:
 
                 odata_url = f"https://opendata.cbs.nl/ODataApi/odata/{identifier}"
 
-                existing = session.exec(
-                    select(MetadataEndpoint).where(
-                        MetadataEndpoint.source_id == source.id,
-                        MetadataEndpoint.endpoint_url == odata_url
-                    )
-                ).first()
+                existing = endpoint_dict.get(odata_url)
 
                 embedding_text = f"{title}: {description}"
                 if keywords:
@@ -100,13 +105,13 @@ async def fetch_cbs_metadata() -> str:
 
                 embedding = await generate_embedding(embedding_text)
 
-                endpoint_metadata = fetch_endpoint_metadata(identifier)
+                endpoint_metadata = await fetch_endpoint_metadata(identifier, client)
 
                 extra_data = {
                     "frequency": frequency,
                     "identifier": identifier,
                     "keywords": keywords,
-                    "endpoint_metadata": endpoint_metadata
+                    "endpoint_metadata": endpoint_metadata,
                 }
 
                 if existing:
@@ -123,7 +128,7 @@ async def fetch_cbs_metadata() -> str:
                         title=title,
                         description=description,
                         api_type="CBS OData",
-                        embedding=embedding
+                        embedding=embedding,
                     )
                     endpoint.set_extra_metadata(extra_data)
                     session.add(endpoint)
