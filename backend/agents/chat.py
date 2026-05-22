@@ -36,8 +36,6 @@ else:
     model = None
 
 model_settings = OpenAIResponsesModelSettings(
-    openai_reasoning_effort=os.environ.get("OPENAI_REASONING_EFFORT", "low"),
-    openai_reasoning_summary=os.environ.get("OPENAI_REASONING_SUMMARY", "auto"),
     max_tokens=int(os.environ.get("OPENAI_MAX_TOKENS", "50000")),
     model_config={
         "max_retries": int(os.environ.get("OPENAI_MAX_RETRIES", "3"))
@@ -255,16 +253,6 @@ def build_system_prompt(ctx: AgentDeps, toolsets: List = None) -> str:
     return f"{userinfo}\n\n" + sys_prompt(userinfo, memory_str)
 
 
-async def build_system_prompt_async(ctx: AgentDeps, toolsets: List = None) -> str:
-    """Build the complete system prompt including skills (async version)."""
-    soul = ctx.user_soul
-    memory = soul.preferences.get("memory", "") if soul.preferences else ""
-    memory_str = f"\nMemory about user: {memory}" if memory else ""
-    userinfo = f"User Preferences: {soul.preferences}. Communication Style: {soul.style}.{memory_str}"
-
-    return f"{userinfo}\n\n" + sys_prompt(userinfo, memory_str)
-
-
 def get_result(exec_globals: Dict[str, Any], allowed_globals: set) -> Any:
     result = exec_globals.get("result")
 
@@ -300,7 +288,7 @@ async def run_agent(query: str, deps: AgentDeps) -> Dict[str, Any]:
     ]
 
     try:
-        system_prompt = await build_system_prompt_async(deps, toolsets)
+        system_prompt = build_system_prompt(deps, toolsets)
         result = await agent.run(query, deps=deps, message_history=message_history, toolsets=toolsets, instructions=system_prompt)
         agent_response = result.output
 
@@ -393,7 +381,7 @@ async def run_agent(query: str, deps: AgentDeps) -> Dict[str, Any]:
 
                 try:
                     exec_globals = {"np": np, "pd": pd, "px": px, "go": go, "gpd": gpd, "xgb": xgb, "skl": skl}
-                    system_prompt = await build_system_prompt_async(deps, toolsets)
+                    system_prompt = build_system_prompt(deps, toolsets)
 
                     result = await agent.run(
                         error_prompt,
