@@ -125,6 +125,11 @@ async def fetch_pdok_metadata() -> str:
 
         collections = data.get("apis", [])
 
+        existing_endpoints_list = session.exec(
+            select(MetadataEndpoint).where(MetadataEndpoint.source_id == source.id)
+        ).all()
+        existing_endpoints = {ep.endpoint_url: ep for ep in existing_endpoints_list}
+
         for api in collections:
             title = ""
             try:
@@ -146,12 +151,7 @@ async def fetch_pdok_metadata() -> str:
                 api_info = fetch_ogc_api_info(api_url)
                 collections_url = api_info.get("collections_url")
 
-                existing = session.exec(
-                    select(MetadataEndpoint).where(
-                        MetadataEndpoint.source_id == source.id,
-                        MetadataEndpoint.endpoint_url == api_url
-                    )
-                ).first()
+                existing = existing_endpoints.get(api_url)
 
                 keywords = api.get("keywords", [])
                 processed_keywords = []
@@ -193,6 +193,7 @@ async def fetch_pdok_metadata() -> str:
                     )
                     endpoint.set_extra_metadata(extra_data)
                     session.add(endpoint)
+                    existing_endpoints[api_url] = endpoint
                     endpoints_added += 1
 
                 session.commit()
@@ -210,12 +211,7 @@ async def fetch_pdok_metadata() -> str:
                         coll_title = coll.get("title", "")
                         coll_desc = coll.get("description", "")
 
-                        coll_existing = session.exec(
-                            select(MetadataEndpoint).where(
-                                MetadataEndpoint.source_id == source.id,
-                                MetadataEndpoint.endpoint_url == coll_url
-                            )
-                        ).first()
+                        coll_existing = existing_endpoints.get(coll_url)
 
                         coll_keywords = coll.get("keywords", [])
                         coll_keywords_str = ", ".join(coll_keywords) if coll_keywords else ""
@@ -252,6 +248,7 @@ async def fetch_pdok_metadata() -> str:
                             )
                             coll_endpoint.set_extra_metadata(coll_extra)
                             session.add(coll_endpoint)
+                            existing_endpoints[coll_url] = coll_endpoint
 
             except Exception as e:
                 logger.warning(f"Error processing API {title}: {e}")
