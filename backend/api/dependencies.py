@@ -15,8 +15,8 @@ def get_session():
 
 
 def get_current_user(
-    x_forwarded_user: str = Header("unknown_user", alias="x-forwarded-user"),
-    session: Session = Depends(get_session)
+    x_forwarded_user: str = Header("unknown_user", alias="x-forwarded-user"),  # noqa: B008
+    session: Session = Depends(get_session)  # noqa: B008
 ) -> Tuple[User, Soul]:
     statement = select(User).where(User.username == x_forwarded_user)
     results = session.exec(statement)
