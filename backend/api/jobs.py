@@ -20,8 +20,8 @@ class JobRequest(BaseModel):
 @router.post("/jobs")
 def schedule_job(
     job: JobRequest,
-    x_forwarded_user: str = Header("unknown_user", alias="x-forwarded-user"),
-    session=Depends(get_session)
+    x_forwarded_user: str = Header("unknown_user", alias="x-forwarded-user"),  # noqa: B008
+    session=Depends(get_session)  # noqa: B008
 ) -> Dict[str, str]:
     try:
         from sqlmodel import select

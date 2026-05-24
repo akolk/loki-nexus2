@@ -26,8 +26,8 @@ class ResearchResponse(BaseModel):
 @router.post("/deep_research")
 async def deep_research_endpoint(
     request: ResearchRequest,
-    user_data: Tuple[User, Soul] = Depends(get_current_user),
-    session=Depends(get_session)
+    user_data: Tuple[User, Soul] = Depends(get_current_user),  # noqa: B008
+    session=Depends(get_session)  # noqa: B008
 ) -> ResearchResponse:
     try:
         user, soul = user_data
@@ -49,13 +49,13 @@ async def deep_research_endpoint(
 
 @router.post("/chat")
 async def chat_endpoint(
-    message: str = Form(...),
-    bbox: Optional[str] = Form(None),
-    mcp_url: Optional[str] = Form(None),
-    mcp_type: Optional[str] = Form(None),
-    skill_files: Optional[List[UploadFile]] = File(None),
-    user_data: Tuple[User, Soul] = Depends(get_current_user),
-    session=Depends(get_session)
+    message: str = Form(...),  # noqa: B008
+    bbox: Optional[str] = Form(None),  # noqa: B008
+    mcp_url: Optional[str] = Form(None),  # noqa: B008
+    mcp_type: Optional[str] = Form(None),  # noqa: B008
+    skill_files: Optional[List[UploadFile]] = File(None),  # noqa: B008
+    user_data: Tuple[User, Soul] = Depends(get_current_user),  # noqa: B008
+    session=Depends(get_session)  # noqa: B008
 ) -> Dict[str, Any]:
     try:
         user, soul = user_data
@@ -117,8 +117,8 @@ async def chat_endpoint(
 
 @router.get("/history")
 def get_history(
-    x_forwarded_user: str = Header("unknown_user", alias="x-forwarded-user"),
-    session=Depends(get_session)
+    x_forwarded_user: str = Header("unknown_user", alias="x-forwarded-user"),  # noqa: B008
+    session=Depends(get_session)  # noqa: B008
 ):
     try:
         from sqlmodel import select
@@ -142,8 +142,8 @@ def get_history(
 
 @router.delete("/history")
 def delete_history(
-    user_data: Tuple[User, Soul] = Depends(get_current_user),
-    session=Depends(get_session)
+    user_data: Tuple[User, Soul] = Depends(get_current_user),  # noqa: B008
+    session=Depends(get_session)  # noqa: B008
 ):
     try:
         user, _ = user_data
@@ -167,8 +167,8 @@ class ExplainRequest(BaseModel):
 @router.post("/explain")
 async def explain_code(
     request: ExplainRequest,
-    user_data: Tuple[User, Soul] = Depends(get_current_user),
-    session=Depends(get_session)
+    user_data: Tuple[User, Soul] = Depends(get_current_user),  # noqa: B008
+    session=Depends(get_session)  # noqa: B008
 ) -> Dict[str, Any]:
     """Explain code using LLM."""
     try:
