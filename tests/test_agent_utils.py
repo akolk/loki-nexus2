@@ -45,3 +45,21 @@ def test_get_result_handles_missing_result_key():
     assert res is None
     assert "pd" in exec_globals
     assert "temp_var" not in exec_globals
+
+def test_get_result_removes_unallowed_globals_with_mutation_fix():
+    # Verify the explicit list conversion doesn't raise dictionary size changed during iteration
+    allowed_globals = {"pd"}
+
+    exec_globals = {
+        "pd": "pandas_mock",
+        "temp_var1": 1,
+        "temp_var2": 2
+    }
+
+    # Should not raise RuntimeError: dictionary changed size during iteration
+    res = get_result(exec_globals, allowed_globals)
+
+    assert res is None
+    assert "pd" in exec_globals
+    assert "temp_var1" not in exec_globals
+    assert "temp_var2" not in exec_globals
