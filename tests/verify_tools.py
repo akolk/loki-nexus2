@@ -1,13 +1,14 @@
 from backend.tools.data_tool import DataTool
 import duckdb
 
+
 def verify_data_tool():
     print("Verifying DataTool...")
     tool = DataTool()
 
     # Create test data
     tool.con.execute("CREATE TABLE test (id INTEGER, x INTEGER, y INTEGER)")
-    tool.con.execute("INSERT INTO test VALUES (1, 155000, 463000)") # Amersfoort
+    tool.con.execute("INSERT INTO test VALUES (1, 155000, 463000)")  # Amersfoort
 
     # Query data
     results = tool.execute_query("SELECT * FROM test")
@@ -27,6 +28,7 @@ def verify_data_tool():
     assert 5.0 < lon < 5.5
 
     print("DataTool verified.")
+
 
 if __name__ == "__main__":
     verify_data_tool()
