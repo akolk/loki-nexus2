@@ -1,3 +1,4 @@
+import backend.scheduler
 import asyncio
 from backend.scheduler import add_job, start_scheduler, scheduler, scheduled_research_task
 from backend.database import init_db, engine
@@ -6,6 +7,8 @@ from sqlmodel import Session
 import logging
 
 # Mock run_agent so we don't actually call OpenAI
+
+
 async def mock_run_agent(query, deps):
     print(f"Mock Agent running query: {query}")
     # In the real flow, the agent writes to DB. Here we do it manually for the test.
@@ -21,8 +24,8 @@ async def mock_run_agent(query, deps):
     return "Mock result"
 
 # Monkey patch
-import backend.scheduler
 backend.scheduler.run_agent = mock_run_agent
+
 
 async def verify_scheduler():
     logging.basicConfig(level=logging.INFO)
@@ -45,7 +48,7 @@ async def verify_scheduler():
     add_job(user_id=1, query="Analyze data daily", interval_seconds=1)
 
     print("Waiting for job to run...")
-    await asyncio.sleep(2.5) # Wait for 2 executions approx
+    await asyncio.sleep(2.5)  # Wait for 2 executions approx
 
     # Check if job ran by inspecting DB
     with Session(engine) as session:

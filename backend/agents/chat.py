@@ -268,7 +268,7 @@ async def build_system_prompt_async(ctx: AgentDeps, toolsets: List = None) -> st
 def get_result(exec_globals: Dict[str, Any], allowed_globals: set) -> Any:
     result = exec_globals.get("result")
 
-    keys_to_delete = exec_globals.keys() - allowed_globals
+    keys_to_delete = list(exec_globals.keys() - allowed_globals)
     for key in keys_to_delete:
         if not key.startswith("__"):
             del exec_globals[key]
