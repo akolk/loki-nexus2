@@ -4,6 +4,7 @@ import pandas as pd
 from shapely.geometry import Point
 from backend.tools.result_tool import map_content_to_frontend
 
+
 def test_map_content_to_frontend_geodataframe():
     # Create a simple GeoDataFrame in EPSG:4326
     df = pd.DataFrame(
@@ -30,6 +31,7 @@ def test_map_content_to_frontend_geodataframe():
     assert coords[0] == pytest.approx(5.3872, abs=0.01)
     assert coords[1] == pytest.approx(52.1551, abs=0.01)
 
+
 def test_map_content_to_frontend_dataframe():
     df = pd.DataFrame({'A': [1, 2], 'B': [3, 4]})
     result = map_content_to_frontend(df)
@@ -38,12 +40,14 @@ def test_map_content_to_frontend_dataframe():
     assert "content" in result
     assert "class=\"dataframe dataframe-table\"" in result["content"]
 
+
 def test_map_content_to_frontend_dict():
     test_dict = {"type": "html", "content": "<div>Hello</div>"}
     result = map_content_to_frontend(test_dict)
 
     assert result["type"] == "html"
     assert result["content"] == "<div>Hello</div>"
+
 
 def test_map_content_to_frontend_geodataframe_crs_conversion():
     # Test EPSG:28992 (RD New) to EPSG:4326 (WGS84) conversion
@@ -67,6 +71,7 @@ def test_map_content_to_frontend_geodataframe_crs_conversion():
     coords = features[0]["geometry"]["coordinates"]
     assert coords[0] == pytest.approx(5.387, abs=0.01)
     assert coords[1] == pytest.approx(52.155, abs=0.01)
+
 
 def test_map_content_to_frontend_geodataframe_drop_id():
     df = pd.DataFrame(
