@@ -1,21 +1,21 @@
 import logging
-import requests
+import httpx
 from typing import List, Dict, Any, Optional
 from backend.database_metadata import get_metadata_session
 from backend.models_metadata import MetadataSource, MetadataEndpoint
-from backend.jobs.embeddings import generate_embedding
+from backend.jobs.embeddings import generate_embeddings_batch
 
 logger = logging.getLogger(__name__)
 
 PDOK_INDEX_URL = "https://api.pdok.nl/index.json"
 
 
-def fetch_ogc_api_info(api_url: str) -> Dict[str, Any]:
+async def fetch_ogc_api_info(client: httpx.AsyncClient, api_url: str) -> Dict[str, Any]:
     """Fetch OGC API info to find tileserver and collections URLs."""
     result = {"tiles_url": None, "collections_url": None}
 
     try:
-        response = requests.get(f"{api_url}?f=json", timeout=10)
+        response = await client.get(f"{api_url}?f=json", timeout=10)
         response.raise_for_status()
         data = response.json()
 
@@ -35,12 +35,12 @@ def fetch_ogc_api_info(api_url: str) -> Dict[str, Any]:
     return result
 
 
-def fetch_collections_metadata(collections_url: str) -> List[Dict[str, Any]]:
+async def fetch_collections_metadata(client: httpx.AsyncClient, collections_url: str) -> List[Dict[str, Any]]:
     """Fetch metadata for all collections in an OGC API endpoint."""
     collections = []
 
     try:
-        response = requests.get(f"{collections_url}?f=json", timeout=15)
+        response = await client.get(f"{collections_url}?f=json", timeout=15)
         response.raise_for_status()
         data = response.json()
 
@@ -113,12 +113,19 @@ async def fetch_pdok_metadata() -> str:
     try:
         logger.info(f"Fetching PDOK metadata from {PDOK_INDEX_URL}")
 
-        response = requests.get(PDOK_INDEX_URL, timeout=30)
-        response.raise_for_status()
+        async with httpx.AsyncClient() as client:
+            response = await client.get(PDOK_INDEX_URL, timeout=30)
+            response.raise_for_status()
 
-        data = response.json()
+            data = response.json()
 
         source = get_or_create_pdok_source(session)
+
+        # Pre-fetch existing endpoints for O(1) lookup
+        existing_endpoints = session.exec(
+            select(MetadataEndpoint).where(MetadataEndpoint.source_id == source.id)
+        ).all()
+        endpoints_by_url = {ep.endpoint_url: ep for ep in existing_endpoints}
 
         endpoints_added = 0
         endpoints_updated = 0
@@ -143,15 +150,10 @@ async def fetch_pdok_metadata() -> str:
 
                 logger.info(f"Processing PDOK API: {title}")
 
-                api_info = fetch_ogc_api_info(api_url)
+                api_info = await fetch_ogc_api_info(client, api_url)
                 collections_url = api_info.get("collections_url")
 
-                existing = session.exec(
-                    select(MetadataEndpoint).where(
-                        MetadataEndpoint.source_id == source.id,
-                        MetadataEndpoint.endpoint_url == api_url
-                    )
-                ).first()
+                existing = endpoints_by_url.get(api_url)
 
                 keywords = api.get("keywords", [])
                 processed_keywords = []
@@ -166,7 +168,13 @@ async def fetch_pdok_metadata() -> str:
                 if keywords_str:
                     embedding_text += f" Keywords: {keywords_str}"
 
-                embedding = await generate_embedding(embedding_text)
+                # Generate single embedding for parent API
+                try:
+                    embedding = await generate_embeddings_batch([embedding_text])
+                    embedding = embedding[0] if embedding else None
+                except Exception as e:
+                    logger.error(f"Error generating embedding for {title}: {e}")
+                    embedding = None
 
                 extra_data = {
                     "tiles_url": api_info.get("tiles_url"),
@@ -193,37 +201,52 @@ async def fetch_pdok_metadata() -> str:
                     )
                     endpoint.set_extra_metadata(extra_data)
                     session.add(endpoint)
+                    endpoints_by_url[api_url] = endpoint
                     endpoints_added += 1
 
-                session.commit()
-
                 if collections_url:
-                    collections_data = fetch_collections_metadata(collections_url)
+                    collections_data = await fetch_collections_metadata(client, collections_url)
                     logger.info(f"Found {len(collections_data)} collections for {title}")
 
+                    # Process collections and generate embeddings in batch
+                    coll_texts = []
+                    valid_collections = []
                     for coll in collections_data:
                         coll_url = coll.get("features_url", "")
                         if not coll_url:
                             continue
 
-                        coll_id = coll.get("id", "")
                         coll_title = coll.get("title", "")
                         coll_desc = coll.get("description", "")
-
-                        coll_existing = session.exec(
-                            select(MetadataEndpoint).where(
-                                MetadataEndpoint.source_id == source.id,
-                                MetadataEndpoint.endpoint_url == coll_url
-                            )
-                        ).first()
-
                         coll_keywords = coll.get("keywords", [])
+
                         coll_keywords_str = ", ".join(coll_keywords) if coll_keywords else ""
                         coll_embedding_text = f"{coll_title}: {coll_desc}"
                         if coll_keywords_str:
                             coll_embedding_text += f" Keywords: {coll_keywords_str}"
 
-                        coll_embedding = await generate_embedding(coll_embedding_text)
+                        coll_texts.append(coll_embedding_text)
+                        valid_collections.append(coll)
+
+                    if coll_texts:
+                        try:
+                            coll_embeddings = await generate_embeddings_batch(coll_texts)
+                        except Exception as e:
+                            logger.error(f"Error generating embeddings batch for collections of {title}: {e}")
+                            coll_embeddings = [None] * len(coll_texts)
+                    else:
+                        coll_embeddings = []
+
+                    for i, coll in enumerate(valid_collections):
+                        coll_url = coll.get("features_url", "")
+                        coll_id = coll.get("id", "")
+                        coll_title = coll.get("title", "")
+                        coll_desc = coll.get("description", "")
+                        coll_keywords = coll.get("keywords", [])
+
+                        coll_existing = endpoints_by_url.get(coll_url)
+
+                        coll_embedding = coll_embeddings[i] if i < len(coll_embeddings) else None
 
                         parent_title = title.replace(" (OGC API)", "").replace("OGC API", "").strip()
                         full_title = f"{parent_title} - {coll_title}"
@@ -252,6 +275,7 @@ async def fetch_pdok_metadata() -> str:
                             )
                             coll_endpoint.set_extra_metadata(coll_extra)
                             session.add(coll_endpoint)
+                            endpoints_by_url[coll_url] = coll_endpoint
 
             except Exception as e:
                 logger.warning(f"Error processing API {title}: {e}")
