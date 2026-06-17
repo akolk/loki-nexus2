@@ -35,6 +35,7 @@ def map_content_to_frontend(content):
         # Handle NaNs (replace with None so it serializes to json null instead
         # of string "")
         content = content.where(pd.notnull(content), None)
+        content = content.replace("NaT", None)
 
         geojson_data = json.loads(content.to_json(drop_id=True))
         return {

@@ -44,6 +44,8 @@ async def generate_embeddings_batch(texts: List[str]) -> List[List[float]]:
     """
     Generate embeddings for a batch of texts.
     """
+    if not texts:
+        return []
     try:
         client = get_openai_client()
 
