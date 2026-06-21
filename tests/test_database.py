@@ -5,6 +5,7 @@ from sqlmodel import Session
 import time
 from backend.database import init_db, get_session
 
+
 @patch("backend.database.SQLModel.metadata.create_all")
 @patch("backend.database.time.sleep")
 def test_init_db_success_first_try(mock_sleep, mock_create_all):
@@ -15,6 +16,7 @@ def test_init_db_success_first_try(mock_sleep, mock_create_all):
 
     mock_create_all.assert_called_once()
     mock_sleep.assert_not_called()
+
 
 @patch("backend.database.SQLModel.metadata.create_all")
 @patch("backend.database.time.sleep")
@@ -33,6 +35,7 @@ def test_init_db_success_after_retries(mock_sleep, mock_create_all):
     assert mock_sleep.call_count == 2
     mock_sleep.assert_called_with(2)
 
+
 @patch("backend.database.SQLModel.metadata.create_all")
 @patch("backend.database.time.sleep")
 def test_init_db_exhausts_retries(mock_sleep, mock_create_all):
@@ -46,6 +49,7 @@ def test_init_db_exhausts_retries(mock_sleep, mock_create_all):
     assert mock_create_all.call_count == 10
     assert mock_sleep.call_count == 10
     mock_sleep.assert_called_with(2)
+
 
 @patch("backend.database.Session")
 def test_get_session(mock_session):
