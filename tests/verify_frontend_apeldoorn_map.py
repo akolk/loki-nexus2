@@ -4,9 +4,11 @@ import os
 import uvicorn
 from backend.main import app
 
+
 def run_server():
     # Run uvicorn in error log level so it doesn't clutter the test output too much
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="error")
+
 
 def verify_apeldoorn_map():
     print("Starting Uvicorn Server...")
@@ -34,7 +36,7 @@ def verify_apeldoorn_map():
             print("\n--- Starting Scenario 1: Map Mode OFF ---")
             # Open chat bubble if not open
             bubble = page.locator("#chat-bubble")
-            window = page.locator("#chat-window")
+            # window = page.locator("#chat-window")
             if bubble.is_visible():
                 print("Opening chat window...")
                 bubble.click()
@@ -117,6 +119,7 @@ def verify_apeldoorn_map():
         raise e
 
     print("\nFrontend Apeldoorn map verification passed successfully.")
+
 
 if __name__ == "__main__":
     verify_apeldoorn_map()

@@ -1,6 +1,7 @@
 from backend.tools.file_tool import read_file, write_file
 import os
 
+
 def test_file_tool_sandbox():
     print("Verifying FileTool Sandbox...")
 
@@ -26,6 +27,7 @@ def test_file_tool_sandbox():
     assert "Access denied" in res or "Error" in res, f"Expected denial/error, got: {res}"
 
     print("FileTool Sandbox verified.")
+
 
 if __name__ == "__main__":
     test_file_tool_sandbox()

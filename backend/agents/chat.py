@@ -67,6 +67,7 @@ def sys_prompt(soul, memory) -> str:
         - If needed, you may access the internet for OGC APIs or CBS APIs returned by the tools.
         - Calculations must be performed in EPSG:28992 (RD New) and visualizations must be returned in WGS84 (EPSG:4326).
         - You may use ONLY the Python Standard Library and provided global variables: np, pd, px, go, gpd, dataframes, sklearn, xgb. DO NOT USE matplotlib, folium, mapbox, or other external libraries.
+        - Important output constraint: You must assign the final output directly to the `result` variable. If the output is a map visualization, ensure it is returned as a `geopandas.GeoDataFrame` assigned to `result`.
 
         ### Directives for the `code` field
         1. Stateless Execution: Each request is isolated. Write a complete, self-contained final Python script without comments.
@@ -268,7 +269,7 @@ async def build_system_prompt_async(ctx: AgentDeps, toolsets: List = None) -> st
 def get_result(exec_globals: Dict[str, Any], allowed_globals: set) -> Any:
     result = exec_globals.get("result")
 
-    keys_to_delete = exec_globals.keys() - allowed_globals
+    keys_to_delete = list(exec_globals.keys() - allowed_globals)
     for key in keys_to_delete:
         if not key.startswith("__"):
             del exec_globals[key]
@@ -300,7 +301,7 @@ async def run_agent(query: str, deps: AgentDeps) -> Dict[str, Any]:
     ]
 
     try:
-        system_prompt = await build_system_prompt_async(deps, toolsets)
+        system_prompt = build_system_prompt(deps, toolsets)
         result = await agent.run(query, deps=deps, message_history=message_history, toolsets=toolsets, instructions=system_prompt)
         agent_response = result.output
 
@@ -338,7 +339,7 @@ async def run_agent(query: str, deps: AgentDeps) -> Dict[str, Any]:
         logger.error(f"Error executing agent in run_agent: {e}", exc_info=True)
         raise e
 
-    exec_globals = {"np": np, "pd": pd, "px": px, "go": go, "gpd": gpd, "xgb": xgb, "skl": skl}
+    exec_globals = {"np": np, "pd": pd, "px": px, "go": go, "gpd": gpd, "xgb": xgb, "sklearn": skl}
     allowed_globals = set(exec_globals.keys())
 
     exec_result: Optional[Dict[str, Any]] = None
@@ -392,8 +393,8 @@ async def run_agent(query: str, deps: AgentDeps) -> Dict[str, Any]:
                 error_prompt = f"{query}\n\nHerstel fout: {exec_error}\n\nProbeer de code te corrigeren."
 
                 try:
-                    exec_globals = {"np": np, "pd": pd, "px": px, "go": go, "gpd": gpd, "xgb": xgb, "skl": skl}
-                    system_prompt = await build_system_prompt_async(deps, toolsets)
+                    exec_globals = {"np": np, "pd": pd, "px": px, "go": go, "gpd": gpd, "xgb": xgb, "sklearn": skl}
+                    system_prompt = build_system_prompt(deps, toolsets)
 
                     result = await agent.run(
                         error_prompt,

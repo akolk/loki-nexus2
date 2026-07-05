@@ -2,6 +2,7 @@ from backend.database import init_db, engine
 from backend.models import User, ResearchStep, ChatHistory
 from sqlmodel import Session
 
+
 def verify_db_setup():
     print("Initializing database...")
     init_db()
@@ -40,6 +41,7 @@ def verify_db_setup():
         print(f"Created chat history: {chat}")
 
     print("Verification complete.")
+
 
 if __name__ == "__main__":
     verify_db_setup()
