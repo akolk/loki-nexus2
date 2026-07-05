@@ -8,10 +8,12 @@ import asyncio
 engine = create_engine("sqlite:///:memory:")
 SQLModel.metadata.create_all(engine)
 
+
 @pytest.fixture
 def db_session():
     with Session(engine) as session:
         yield session
+
 
 @pytest.mark.asyncio
 async def test_run_agent_execution_with_null_related(db_session):
@@ -29,6 +31,7 @@ async def test_run_agent_execution_with_null_related(db_session):
         class MockResult:
             def __init__(self, output):
                 self.output = output
+
             def all_messages(self):
                 return []
         mock_run.return_value = MockResult(output=mock_agent_response)
@@ -36,6 +39,7 @@ async def test_run_agent_execution_with_null_related(db_session):
 
         assert "related" in res["response"]
         assert res["response"]["related"] == []
+
 
 @pytest.mark.asyncio
 async def test_run_agent_execution(db_session):
@@ -54,6 +58,7 @@ async def test_run_agent_execution(db_session):
         class MockResult:
             def __init__(self, output):
                 self.output = output
+
             def all_messages(self):
                 return []
         mock_run.return_value = MockResult(output=mock_agent_response)

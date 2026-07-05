@@ -3,6 +3,7 @@ from backend.tools.data_tool import DataTool, run_data_query
 import duckdb
 import math
 
+
 def test_execute_query_with_limit():
     tool = DataTool()
     tool.con.execute("CREATE TABLE test_limit (id INTEGER)")
@@ -17,10 +18,11 @@ def test_execute_query_with_limit():
     results_50 = tool.execute_query("SELECT * FROM test_limit LIMIT 50")
     assert len(results_50) == 50
 
+
 def test_execute_query_with_rd_coords():
     tool = DataTool()
     tool.con.execute("CREATE TABLE test_coords (id INTEGER, x INTEGER, y INTEGER)")
-    tool.con.execute("INSERT INTO test_coords VALUES (1, 155000, 463000)") # Valid RD
+    tool.con.execute("INSERT INTO test_coords VALUES (1, 155000, 463000)")  # Valid RD
     tool.con.execute("INSERT INTO test_coords VALUES (2, -100, 463000)")    # Invalid RD X
     tool.con.execute("INSERT INTO test_coords VALUES (3, 155000, 700000)")  # Invalid RD Y
     tool.con.execute("INSERT INTO test_coords VALUES (4, 400000, 463000)")  # Invalid RD X
@@ -43,6 +45,7 @@ def test_execute_query_with_rd_coords():
         assert math.isnan(results[i]['wgs84_lon'])
         assert math.isnan(results[i]['wgs84_lat'])
 
+
 def test_execute_query_with_invalid_query():
     tool = DataTool()
     results = tool.execute_query("SELECT * FROM table_that_does_not_exist")
@@ -50,10 +53,12 @@ def test_execute_query_with_invalid_query():
     assert "error" in results[0]
     assert "Table with name table_that_does_not_exist does not exist" in results[0]["error"]
 
+
 def test_run_data_query():
     # Helper wrapper test
     res = run_data_query("SELECT * FROM test_data")
     assert "Test Point" in res
+
 
 def test_execute_query_lazy_loading():
     tool = DataTool()
