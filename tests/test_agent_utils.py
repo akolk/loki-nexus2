@@ -1,6 +1,7 @@
 import pytest
 from backend.agents.chat import get_result
 
+
 def test_get_result_removes_unallowed_globals():
     allowed_globals = {"pd", "np", "px"}
 
@@ -31,6 +32,7 @@ def test_get_result_removes_unallowed_globals():
 
     # Check that unallowed globals are removed
     assert "unallowed_var" not in exec_globals
+
 
 def test_get_result_handles_missing_result_key():
     allowed_globals = {"pd"}
