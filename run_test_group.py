@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
 
+
 def test_frontend_group():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -18,5 +19,6 @@ def test_frontend_group():
         page.screenshot(path="frontend_grouped.png")
 
         browser.close()
+
 
 test_frontend_group()

@@ -12,6 +12,8 @@ from unittest.mock import patch, MagicMock
 client = TestClient(app)
 
 # Patch the run_agent function to avoid real agent execution/API calls
+
+
 @patch("backend.api.chat.run_agent")
 def test_chat_flow(mock_run_agent):
     # Setup mock
@@ -57,6 +59,7 @@ def test_chat_flow(mock_run_agent):
     assert response.status_code == 200
     assert len(response.json()) == 0
 
+
 def test_job_scheduling():
     # Ensure user exists first (re-using client state if persistent, but safe to re-init)
     # We need to mock run_agent here too implicitly because /chat calls it
@@ -76,6 +79,7 @@ def test_job_scheduling():
 
     assert response.status_code == 200
     assert response.json()["status"] == "Job scheduled"
+
 
 if __name__ == "__main__":
     test_chat_flow()
